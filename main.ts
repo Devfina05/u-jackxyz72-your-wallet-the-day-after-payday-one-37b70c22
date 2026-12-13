@@ -1,7 +1,7 @@
 // Your Wallet the Day After Payday: One Honest Line
 // Writes exactly one line, in the wallet's own voice, to /output/entry.txt.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const OUTPUT_PATH = "/output/entry.txt";
@@ -16,4 +16,27 @@ function writeEntry(path: string): void {
   writeFileSync(path, ENTRY_LINE + "\n", "utf8");
 }
 
-writeEntry(OUTPUT_PATH);
+function verify(): void {
+  const chars = [...ENTRY_LINE].length;
+  const checks: Array<[string, boolean]> = [
+    ["line is 1-200 characters", chars >= 1 && chars <= 200],
+    ["line is a single line", !ENTRY_LINE.includes("\n")],
+    ["line is not only white space", ENTRY_LINE.trim().length > 0],
+  ];
+  writeEntry(OUTPUT_PATH);
+  const written = readFileSync(OUTPUT_PATH, "utf8");
+  checks.push(["output file holds exactly the line", written === ENTRY_LINE + "\n"]);
+  let failed = false;
+  for (const [name, ok] of checks) {
+    console.log(`${ok ? "ok" : "FAIL"} - ${name}`);
+    if (!ok) failed = true;
+  }
+  console.log(`entry: ${chars} characters, 1 line`);
+  if (failed) process.exit(1);
+}
+
+if (process.argv.includes("--verify")) {
+  verify();
+} else {
+  writeEntry(OUTPUT_PATH);
+}
